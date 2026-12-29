@@ -8,14 +8,27 @@ import java.util.Iterator;
 public class IterableWithPolicyImpl<T> implements IterableWithPolicy<T> {
 
     private final T[] elements;
+    private Predicate<T> filter;
 
     public IterableWithPolicyImpl(final T[] elements) {
-        this.elements = elements;
+        this(elements, new Predicate<T>() {
+            @Override
+            public boolean test(final T elem) {
+                return true; // true perchè gli elementi deve tenerli tutti
+            }
+        });
     }
 
+    public IterableWithPolicyImpl(final T[] elements, Predicate<T> filter) {
+        this.elements = elements;
+        this.filter = filter;
+    }
+
+    /* Lo scopo è quello di cambiare la regola di un oggetto già creato, riceve la nuova regola e la salva */
     @Override
     public void setIterationPolicy(Predicate<T> filter) {
-
+        /* Metto la regola nel nuovo campo */
+        this.filter = filter;
     }
 
     /* Quando viene chiamato iterator(), questo crea l'iteratore, ma non scorre ancora niente. Restituisce un oggetto
@@ -38,6 +51,11 @@ public class IterableWithPolicyImpl<T> implements IterableWithPolicy<T> {
         allora ci sono altri elementi da leggere e quindi return true */
         @Override
         public boolean hasNext() {
+            /* Se l'indice non è arrivato alla fine dell'array e se l'elemento corrente non rispetta la regola, viene 
+            scartato e va avanti di uno, il ! davanti a filter ribalta il risultato  */
+            while (index < elements.length && !filter.test(elements[index])) {
+                index++;
+            }
             return index < elements.length;
         }
 
@@ -47,6 +65,7 @@ public class IterableWithPolicyImpl<T> implements IterableWithPolicy<T> {
         di next() è di passare al prossimo elemento, cioè restituisce l'elemento corrente e poi avanza di uno */
         @Override
         public T next() {
+            hasNext();
             T element = elements[index];
             index++;
             return element;
